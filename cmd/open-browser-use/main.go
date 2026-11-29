@@ -2,7 +2,6 @@ package main
 
 import (
 	"archive/zip"
-	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/base64"
@@ -859,9 +858,11 @@ func chromeProfileSortKey(dir string) string {
 
 // resolveProfileForInstanceID searches each Chrome profile's
 // `Local Extension Settings/<extensionID>/` LevelDB files for the given
-// instanceID UUID. LevelDB stores values as raw bytes, so a UUID string written
-// via `chrome.storage.local` appears verbatim in the .log / .ldb files of the
-// profile that generated it. This gives us a stable mapping from
+// instanceID UUID. A UUID written via `chrome.storage.local` appears verbatim
+// in the write-ahead .log, but after compaction it lives in an .ldb table whose
+// blocks are usually Snappy-compressed (the UUID can be split by a
+// back-reference), so levelDBFileContains also searches the decompressed table
+// blocks. This gives us a stable mapping from
 // instanceID -> profile directory without needing the host to know its profile
 // at startup or requiring extra extension permissions.
 func resolveProfileForInstanceID(extensionID string, instanceID string) (browserID string, browserName string, browserInstance string, directory string, displayName string, ok bool) {
@@ -901,7 +902,7 @@ func resolveProfileForInstanceID(extensionID string, instanceID string) (browser
 				if err != nil {
 					continue
 				}
-				if !bytes.Contains(payload, needle) {
+				if !levelDBFileContains(name, payload, needle) {
 					continue
 				}
 				dir := filepath.Base(profileDir)
