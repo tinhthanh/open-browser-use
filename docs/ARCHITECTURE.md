@@ -180,7 +180,10 @@ dot；hyphen 版本 `com.ifuryst.open-computer-use.extension` 会被
   `--profile <directory|displayName>`：CLI 枚举 `socket-dir` 下的 `.sock`
   文件，对每个连通的 socket 调用 `getInfo`，把
   `metadata.extensionInstanceId` 反查到 browser/profile（grep 每个支持 browser
-  root 的 `Local Extension Settings/<extension-id>/*.{log,ldb}`），按 selector
+  root 的 `Local Extension Settings/<extension-id>/*.{log,ldb}`；`.ldb` 是
+  LevelDB 压实后的 sorted table，数据块通常经 Snappy 压缩，UUID 可能被反向引用拆开，
+  所以原始字节匹配不到时会解析 table 的 index/data block 并解压后再匹配，见
+  `cmd/open-browser-use/leveldb_scan.go`），按 selector
   选出匹配 socket。`obu mcp --browser ... --profile ...` 在 MCP server 启动时锁定
   selector，每次工具调用复用同一个解析结果。selector 不匹配时 CLI 列出当前已连通
   target 列表，提示用户打开对应 browser/profile。Windows 当前覆盖 Chrome
